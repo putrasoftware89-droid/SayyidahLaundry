@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">SayyidahLaundry</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_order">Order</string>
+    <string name="tab_antar">Antar</string>
+    <string name="tab_jemput">Jemput</string>
+    <string name="tab_setting">Setting</string>
+    <string name="auth_title">SayyidahLaundry</string>
+    <string name="auth_subtitle">Jasa antar jemput laundry cepat, bersih, dan wangi langsung dari depan pintu Anda.</string>
+    <string name="auth_sign_in_google">Masuk dengan Google</string>
+    <string name="cd_app_logo">Ilustrasi mesin cuci SayyidahLaundry</string>
+    <string name="cd_hero_banner">Banner layanan laundry bersih SayyidahLaundry</string>
+    <string name="cd_courier_illustration">Ilustrasi kurir pengantaran laundry</string>
+</resources>

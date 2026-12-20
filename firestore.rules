@@ -1,0 +1,317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped verified laundry owner (strictly checks email_verified == true)
+    function isStoreOwner() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'putrasoftware89@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFragrance(val) {
+      return val in ['REGULER', 'LAVENDER', 'OCEAN_BREEZE', 'HYPOALLERGENIC'];
+    }
+
+    function isValidServiceType(val) {
+      return val in [
+        'CUCI_KOMPLIT',
+        'CUCI_KERING',
+        'SETRIKA_SAJA',
+        'EXPRESS_6_JAM',
+        'BED_COVER',
+        'DRY_CLEAN'
+      ];
+    }
+
+    function isValidOrderStatus(val) {
+      return val in [
+        'MENUNGGU_JEMPUT',
+        'DIJEMPUT',
+        'PROSES_CUCI',
+        'SIAP_DIANTAR',
+        'DIANTAR',
+        'SELESAI',
+        'DIBATALKAN'
+      ];
+    }
+
+    function isTerminalOrderStatus(val) {
+      return val in ['SELESAI', 'DIBATALKAN'];
+    }
+
+    function isValidPaymentMethod(val) {
+      return val in ['COD', 'TRANSFER', 'QRIS'];
+    }
+
+    function isValidPaymentStatus(val) {
+      return val in ['BELUM_BAYAR', 'LUNAS'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 20 &&
+        isValidFragrance(data.defaultFragrance) &&
+        data.defaultNotes is string && data.defaultNotes.size() <= 200 &&
+        data.outletName is string && data.outletName.size() <= 80 &&
+        data.notificationsEnabled is bool &&
+        data.pickupReminderEnabled is bool &&
+        data.darkModeEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAddress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80 &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 20 &&
+        data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 250 &&
+        data.landmark is string && data.landmark.size() <= 120 &&
+        data.primaryAddress is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreConfig(data) {
+      return data.outletName is string && data.outletName.size() >= 1 && data.outletName.size() <= 80 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 25 &&
+        data.openHours is string && data.openHours.size() >= 1 && data.openHours.size() <= 60 &&
+        data.storeOpen is bool &&
+        data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 100000 &&
+        data.freeDeliveryMinKg is int && data.freeDeliveryMinKg >= 1 && data.freeDeliveryMinKg <= 50 &&
+        data.announcement is string && data.announcement.size() <= 200 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerEmail is string && data.customerEmail.size() <= 120 &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 30 &&
+        isValidServiceType(data.serviceType) &&
+        data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 60 &&
+        data.unitLabel in ['kg', 'pcs'] &&
+        data.unitPrice is int && data.unitPrice >= 1000 && data.unitPrice <= 1000000 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 100 &&
+        data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 100000 &&
+        data.totalPrice is int && data.totalPrice >= 1000 && data.totalPrice <= 100000000 &&
+        isValidFragrance(data.fragrance) &&
+        isValidOrderStatus(data.status) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 20 &&
+        data.pickupAddress is string && data.pickupAddress.size() >= 5 && data.pickupAddress.size() <= 250 &&
+        data.pickupDate is string && data.pickupDate.size() >= 1 && data.pickupDate.size() <= 30 &&
+        data.pickupSlot is string && data.pickupSlot.size() >= 1 && data.pickupSlot.size() <= 30 &&
+        data.deliveryDate is string && data.deliveryDate.size() <= 30 &&
+        data.deliverySlot is string && data.deliverySlot.size() <= 30 &&
+        data.courierName is string && data.courierName.size() <= 60 &&
+        (!('pickupDistanceKm' in data) || (data.pickupDistanceKm is int && data.pickupDistanceKm >= 0 && data.pickupDistanceKm <= 100)) &&
+        (!('washerName' in data) || (data.washerName is string && data.washerName.size() <= 60)) &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.staffNote is string && data.staffNote.size() <= 300 &&
+        isValidPaymentMethod(data.paymentMethod) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Shared Live Orders (Customer <-> Store Owner Real-Time Sync) ---
+    match /orders/{orderId} {
+      // Customer can read only own orders; store owner can read all orders
+      allow get: if isValidId(orderId) && (
+        isStoreOwner() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+
+      // Cost-safe local list enforcement (no get()/exists() calls)
+      allow list: if isStoreOwner() ||
+        (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        incoming().keys().hasAll([
+          'userId', 'customerEmail', 'orderCode', 'serviceType', 'serviceName', 'unitLabel',
+          'unitPrice', 'quantity', 'deliveryFee', 'totalPrice', 'fragrance', 'status',
+          'customerName', 'phoneNumber', 'pickupAddress', 'pickupDate', 'pickupSlot',
+          'deliveryDate', 'deliverySlot', 'courierName', 'notes', 'staffNote',
+          'paymentMethod', 'paymentStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'customerEmail', 'orderCode', 'serviceType', 'serviceName', 'unitLabel',
+          'unitPrice', 'quantity', 'pickupDistanceKm', 'deliveryFee', 'totalPrice', 'fragrance', 'status',
+          'customerName', 'phoneNumber', 'pickupAddress', 'pickupDate', 'pickupSlot',
+          'deliveryDate', 'deliverySlot', 'courierName', 'washerName', 'notes', 'staffNote',
+          'paymentMethod', 'paymentStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'MENUNGGU_JEMPUT' &&
+        incoming().paymentStatus == 'BELUM_BAYAR' &&
+        isValidOrder(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().orderCode == existing().orderCode &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Tier 1: Store Owner manages status, courier, washer, distance/weight/total, payment, notes
+          (
+            isStoreOwner() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'courierName', 'washerName', 'deliveryDate', 'deliverySlot',
+              'pickupDate', 'pickupSlot', 'pickupDistanceKm', 'quantity', 'deliveryFee',
+              'totalPrice', 'paymentStatus', 'staffNote', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Customer edits pickup details while waiting
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'MENUNGGU_JEMPUT' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'pickupAddress', 'pickupDate', 'pickupSlot', 'notes',
+              'phoneNumber', 'fragrance', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Customer cancels order while still waiting for pickup
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'MENUNGGU_JEMPUT' &&
+            incoming().status == 'DIBATALKAN' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Tier 2: Customer confirms delivery received
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'DIANTAR' &&
+            incoming().status == 'SELESAI' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(orderId) && (
+        isStoreOwner() ||
+        (isSignedIn() && existing().userId == request.auth.uid && isTerminalOrderStatus(existing().status))
+      );
+    }
+
+    // --- Shared Live Store Config (Owner writes, all signed-in users read) ---
+    match /store_config/{configId} {
+      allow get: if isSignedIn() && configId == 'main';
+      allow list: if isStoreOwner();
+
+      allow create: if isStoreOwner() &&
+        configId == 'main' &&
+        incoming().keys().hasAll([
+          'outletName', 'whatsappNumber', 'openHours', 'storeOpen',
+          'deliveryFee', 'freeDeliveryMinKg', 'announcement', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'outletName', 'whatsappNumber', 'openHours', 'storeOpen',
+          'deliveryFee', 'freeDeliveryMinKg', 'announcement', 'updatedAt'
+        ]) &&
+        isValidStoreConfig(incoming());
+
+      allow update: if isStoreOwner() &&
+        configId == 'main' &&
+        isValidStoreConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'outletName', 'whatsappNumber', 'openHours', 'storeOpen',
+          'deliveryFee', 'freeDeliveryMinKg', 'announcement', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- User Profile & Settings (Private per user) ---
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        docId == 'main' &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'phoneNumber', 'defaultFragrance',
+          'defaultNotes', 'outletName', 'notificationsEnabled',
+          'pickupReminderEnabled', 'darkModeEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'phoneNumber', 'defaultFragrance',
+          'defaultNotes', 'outletName', 'notificationsEnabled',
+          'pickupReminderEnabled', 'darkModeEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        docId == 'main' &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'phoneNumber', 'defaultFragrance',
+          'defaultNotes', 'outletName', 'notificationsEnabled',
+          'pickupReminderEnabled', 'darkModeEnabled', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && docId == 'main';
+    }
+
+    // --- Saved Addresses (Private per user) ---
+    match /users/{userId}/addresses/{addressId} {
+      allow get: if isOwner(userId) && isValidId(addressId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(addressId) &&
+        incoming().keys().hasAll([
+          'userId', 'label', 'recipientName', 'phoneNumber',
+          'fullAddress', 'landmark', 'primaryAddress', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'label', 'recipientName', 'phoneNumber',
+          'fullAddress', 'landmark', 'primaryAddress', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidAddress(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(addressId) &&
+        isValidAddress(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'recipientName', 'phoneNumber', 'fullAddress',
+          'landmark', 'primaryAddress', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(addressId);
+    }
+  }
+}

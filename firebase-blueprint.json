@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Pengaturan profil pelanggan, preferensi laundry, dan notifikasi per pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase pengguna pemilik dokumen." },
+        "displayName": { "type": "string", "description": "Nama pelanggan atau penanggung jawab." },
+        "phoneNumber": { "type": "string", "description": "Nomor WhatsApp atau telepon aktif." },
+        "defaultFragrance": {
+          "type": "string",
+          "enum": ["REGULER", "LAVENDER", "OCEAN_BREEZE", "HYPOALLERGENIC"],
+          "description": "Pilihan pewangi laundry favorit."
+        },
+        "defaultNotes": { "type": "string", "description": "Catatan standar untuk penjemputan atau pencucian." },
+        "outletName": { "type": "string", "description": "Nama cabang atau outlet favorit." },
+        "notificationsEnabled": { "type": "boolean", "description": "Status notifikasi pembaruan pesanan." },
+        "pickupReminderEnabled": { "type": "boolean", "description": "Status pengingat jadwal jemput." },
+        "darkModeEnabled": { "type": "boolean", "description": "Preferensi tampilan tema gelap." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan terakhir (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "displayName", "phoneNumber", "defaultFragrance",
+        "defaultNotes", "outletName", "notificationsEnabled",
+        "pickupReminderEnabled", "darkModeEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "Alamat penjemputan dan pengantaran tersimpan milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase pengguna pemilik alamat." },
+        "label": { "type": "string", "description": "Label singkat alamat (Rumah, Kantor, Kos)." },
+        "recipientName": { "type": "string", "description": "Nama penerima atau kontak di lokasi." },
+        "phoneNumber": { "type": "string", "description": "Nomor kontak lokasi." },
+        "fullAddress": { "type": "string", "description": "Alamat lengkap penjemputan/pengantaran." },
+        "landmark": { "type": "string", "description": "Patokan lokasi opsional." },
+        "primaryAddress": { "type": "boolean", "description": "Penanda alamat utama." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan terakhir (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "label", "recipientName", "phoneNumber",
+        "fullAddress", "landmark", "primaryAddress", "createdAt", "updatedAt"
+      ]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Pengaturan global outlet SayyidahLaundry yang dikelola pemilik dan dibaca real-time oleh semua pelanggan.",
+      "type": "object",
+      "properties": {
+        "outletName": { "type": "string", "description": "Nama resmi outlet SayyidahLaundry." },
+        "whatsappNumber": { "type": "string", "description": "Nomor WhatsApp CS atau pemilik laundry." },
+        "openHours": { "type": "string", "description": "Jam operasional outlet." },
+        "storeOpen": { "type": "boolean", "description": "Status toko buka/tutup real-time." },
+        "deliveryFee": { "type": "integer", "description": "Biaya ongkos penjemputan jarak >= 2 km dalam Rupiah (default 5000)." },
+        "freeDeliveryMinKg": { "type": "integer", "description": "Batas jarak gratis penjemputan (default 2 km berarti < 2 km gratis)." },
+        "announcement": { "type": "string", "description": "Pengumuman singkat pemilik untuk pelanggan." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan terakhir (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "outletName", "whatsappNumber", "openHours", "storeOpen",
+        "deliveryFee", "freeDeliveryMinKg", "announcement", "updatedAt"
+      ]
+    },
+    "LaundryOrder": {
+      "title": "LaundryOrder",
+      "description": "Pesanan antar jemput laundry bersama yang tersinkronisasi real-time antara pelanggan dan pemilik laundry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID Firebase pelanggan pemilik pesanan." },
+        "customerEmail": { "type": "string", "description": "Email Google pelanggan." },
+        "orderCode": { "type": "string", "description": "Kode unik pesanan." },
+        "serviceType": {
+          "type": "string",
+          "enum": ["CUCI_KOMPLIT", "CUCI_KERING", "SETRIKA_SAJA", "EXPRESS_6_JAM", "BED_COVER", "DRY_CLEAN"],
+          "description": "Jenis layanan laundry."
+        },
+        "serviceName": { "type": "string", "description": "Nama tampilan layanan laundry." },
+        "unitLabel": { "type": "string", "enum": ["kg", "pcs"], "description": "Satuan perhitungan layanan." },
+        "unitPrice": { "type": "integer", "description": "Harga satuan dalam Rupiah." },
+        "quantity": { "type": "integer", "description": "Berat atau jumlah item aktual/estimasi." },
+        "pickupDistanceKm": { "type": "integer", "description": "Jarak penjemputan dari outlet dalam kilometer (jarak >= 2 km kena ongkos jemput Rp 5.000)." },
+        "deliveryFee": { "type": "integer", "description": "Ongkos penjemputan dalam Rupiah." },
+        "totalPrice": { "type": "integer", "description": "Total biaya pesanan dalam Rupiah." },
+        "fragrance": {
+          "type": "string",
+          "enum": ["REGULER", "LAVENDER", "OCEAN_BREEZE", "HYPOALLERGENIC"],
+          "description": "Pilihan pewangi cucian."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["MENUNGGU_JEMPUT", "DIJEMPUT", "PROSES_CUCI", "SIAP_DIANTAR", "DIANTAR", "SELESAI", "DIBATALKAN"],
+          "description": "Status siklus hidup pesanan laundry."
+        },
+        "customerName": { "type": "string", "description": "Nama pemesan." },
+        "phoneNumber": { "type": "string", "description": "Nomor telepon pemesan." },
+        "pickupAddress": { "type": "string", "description": "Alamat penjemputan dan pengantaran." },
+        "pickupDate": { "type": "string", "description": "Tanggal penjemputan." },
+        "pickupSlot": { "type": "string", "description": "Slot jam penjemputan." },
+        "deliveryDate": { "type": "string", "description": "Tanggal pengantaran." },
+        "deliverySlot": { "type": "string", "description": "Slot jam pengantaran." },
+        "courierName": { "type": "string", "description": "Keterangan kurir penjemput (default: SIDDIQ)." },
+        "washerName": { "type": "string", "description": "Nama pencuci atau penggosok (default: AYU)." },
+        "notes": { "type": "string", "description": "Catatan khusus dari pelanggan." },
+        "staffNote": { "type": "string", "description": "Catatan/pesan dari pemilik atau outlet untuk pelanggan." },
+        "paymentMethod": { "type": "string", "enum": ["COD", "TRANSFER", "QRIS"], "description": "Metode pembayaran." },
+        "paymentStatus": { "type": "string", "enum": ["BELUM_BAYAR", "LUNAS"], "description": "Status pembayaran." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Waktu pembuatan (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Waktu pembaruan terakhir (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "customerEmail", "orderCode", "serviceType", "serviceName", "unitLabel",
+        "unitPrice", "quantity", "deliveryFee", "totalPrice", "fragrance", "status",
+        "customerName", "phoneNumber", "pickupAddress", "pickupDate", "pickupSlot",
+        "deliveryDate", "deliverySlot", "courierName", "notes", "staffNote",
+        "paymentMethod", "paymentStatus", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/LaundryOrder" },
+      "description": "Koleksi pesanan bersama untuk sinkronisasi real-time antara pemilik SayyidahLaundry dan seluruh pelanggan."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Pengaturan outlet global SayyidahLaundry (dokumen main)."
+    },
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Pengaturan profil dan preferensi privat per pengguna."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Buku alamat antar jemput privat per pengguna."
+    }
+  }
+}

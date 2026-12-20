@@ -1,0 +1,6 @@
+{
+  "name": "SayyidahLaundry",
+  "description": "Aplikasi jasa antar jemput laundry modern dengan fitur Home, Order, Antar, Jemput, dan Setting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
